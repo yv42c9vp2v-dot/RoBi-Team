@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="RoBi Team" />
+  <link rel="manifest" href="manifest.json" />
+  <title>RoBi Team — Управління бригадою</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #131c31;
+      --card-2: #19243e;
+      --border: #253352;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #f59e0b;
+      --accent-dark: #d97706;
+      --green: #10b981;
+      --red: #ef4444;
+      --blue: #3b82f6;
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      overscroll-behavior-y: none;
+      -webkit-text-size-adjust: 100%;
+    }
+    input, select, textarea, button {
+      font-family: inherit;
+      font-size: 16px !important;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(11, 17, 32, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 19px;
+      letter-spacing: -0.02em;
+    }
+    .brand-badge {
+      background: var(--accent);
+      color: #0b1120;
+      font-weight: 800;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+    .sync-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #f59e0b;
+      display: inline-block;
+      transition: background 0.2s ease;
+    }
+    .sync-dot.online { background: #10b981; }
+    .sync-dot.offline { background: #ef4444; }
+    .container {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 14px 14px 92px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 15px;
+      margin-bottom: 12px;
+    }
+    .card-title {
+      font-weight: 700;
+      font-size: 16px;
+      margin: 0 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .muted { color: var(--muted); font-size: 13px; }
+    .field { margin-bottom: 10px; }
+    .field label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+    input, select, textarea {
+      width: 100%;
+      background: #0d1526;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 11px 12px;
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: none;
+      border-radius: 11px;
+      padding: 11px 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--accent); color: #0b1120; width: 100%; }
+    .btn-secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-green { background: rgba(16,185,129,0.16); color: #34d399; border: 1px solid rgba(16,185,129,0.35); }
+    .btn-red { background: rgba(239,68,68,0.16); color: #f87171; border: 1px solid rgba(239,68,68,0.35); }
+    .btn-sm { padding: 7px 10px; font-size: 13px !important; border-radius: 9px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .stat-box {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .stat-val { font-size: 18px; font-weight: 800; margin-top: 3px; }
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 5px;
+    }
+    .cal-head {
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 700;
+      padding-bottom: 4px;
+    }
+    .cal-cell {
+      height: 52px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0d1526;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+    .cal-cell.selected { outline: 2px solid #fff; outline-offset: -2px; }
+    .cal-cell.has-hours { background: rgba(245, 158, 11, 0.25); border-color: rgba(245, 158, 11, 0.6); }
+    .cal-cell.has-piece { background: rgba(16, 185, 129, 0.25); border-color: rgba(16, 185, 129, 0.6); }
+    .cal-cell.has-both {
+      background: linear-gradient(135deg, rgba(245,158,11,0.35) 50%, rgba(16,185,129,0.35) 50%);
+      border-color: #34d399;
+    }
+    .cal-sub { font-size: 10px; color: #e2e8f0; margin-top: 2px; }
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 45;
+      background: rgba(11, 17, 32, 0.96);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+    }
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 13px !important;
+      padding: 8px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .nav-btn.active {
+      background: var(--accent);
+      color: #0b1120;
+    }
+    .pill-tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 10px;
+    }
+    .pill {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 13px !important;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .pill.active { background: var(--accent); color: #0b1120; border-color: var(--accent); }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      z-index: 80;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      width: 100%;
+      max-width: 440px;
+      max-height: 88vh;
+      overflow-y: auto;
+    }
+    .perm-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(37, 51, 82, 0.6);
+      font-size: 14px;
+    }
+    .perm-row input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--accent);
+    }
+    .log-item {
+      border-bottom: 1px solid rgba(37, 51, 82, 0.6);
+      padding: 9px 0;
+      font-size: 13px;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span id="syncDot" class="sync-dot" title="Синхронізація"></span>
+      <span>RoBi Team</span>
+      <span class="brand-badge">CZK</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px;">
+      <select id="langSelect" style="width:auto;padding:6px 8px;font-size:13px !important;">
+        <option value="uk">UK</option>
+        <option value="ru">RU</option>
+        <option value="cs">CS</option>
+        <option value="en">EN</option>
+      </select>
+      <button id="logoutBtn" class="btn btn-secondary btn-sm hidden">Вийти</button>
+    </div>
+  </header>
+
+  <main class="container" id="appRoot">
+    <!-- Direct Access-Code Login Screen -->
+    <div id="authScreen">
+      <div id="resumeCard" class="card hidden">
+        <div class="card-title">Швидкий вхід</div>
+        <button id="resumeBtn" class="btn btn-primary"></button>
+      </div>
+
+      <div id="loginCard" class="card">
+        <div class="card-title">RoBi Team · Вхід за кодом</div>
+        <div class="field">
+          <label>Код доступу</label>
+          <input id="loginCodeInput" type="text" placeholder="Введіть код доступу" autocomplete="off" />
+        </div>
+        <button id="loginSubmitBtn" class="btn btn-primary">Увійти</button>
+        <p id="loginError" class="muted" style="color:#f87171;margin-top:8px;margin-bottom:0;"></p>
+      </div>
+    </div>
+
+    <!-- Main Workspace -->
+    <div id="workspaceScreen" class="hidden">
+      <div id="tabProfile"></div>
+      <div id="tabCrew" class="hidden"></div>
+      <div id="tabManage" class="hidden"></div>
+    </div>
+  </main>
+
+  <nav id="bottomNav" class="bottom-nav hidden">
+    <button class="nav-btn active" data-tab="profile">Профіль</button>
+    <button class="nav-btn" id="navCrewBtn" data-tab="crew">Бригада</button>
+    <button class="nav-btn" data-tab="manage">Управління</button>
+  </nav>
+
+  <!-- Confirmation Modal -->
+  <div id="confirmModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="card-title">Ви впевнені?</div>
+      <p id="confirmText" class="muted" style="font-size:14px;color:#e2e8f0;"></p>
+      <div class="grid-2" style="margin-top:14px;">
+        <button id="confirmCancelBtn" class="btn btn-secondary">Скасувати</button>
+        <button id="confirmOkBtn" class="btn btn-primary">Підтвердити</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Owner Edit User & Permissions Modal -->
+  <div id="permModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="card-title">
+        <span>Редагування та права</span>
+        <button id="closePermModalBtn" class="btn btn-secondary btn-sm">✕</button>
+      </div>
+      <div id="permModalBody"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBxH8LnJFiXpUI8qtGZy7hK16LKXtMIKVQ",
+      authDomain: "robiteam-f5843.firebaseapp.com",
+      databaseURL: "https://robiteam-f5843-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "robiteam-f5843",
+      storageBucket: "robiteam-f5843.firebasestorage.app",
+      messagingSenderId: "992310613914",
+      appId: "1:992310613914:web:9a09acb24f6e7fa8d00c23"
+    };
+
+    const fbApp = initializeApp(firebaseConfig);
+    const db = getDatabase(fbApp);
+    const cloudRef = ref(db, 'robi_team_workspace_v1');
+
+    // Prevent pinch and double-tap zoom
+    document.addEventListener('gesturestart', e => e.preventDefault());
+    let lastTouchEnd = 0;
+    document.addEventListener('touchend', e => {
+      const now = Date.now();
+      if (now - lastTouchEnd <= 300) e.preventDefault();
+      lastTouchEnd = now;
+    }, { passive: false });
+
+    const SESSION_KEY = 'robi_team_session_v1';
+    const CACHE_KEY = 'robi_team_cache_v1';
+
+    const ALL_PERMS = [
+      ['approvePiecework', 'Підтвердження уколів'],
+      ['viewCrewTab', 'Доступ до вкладки «Бригада»'],
+      ['logHours', 'Запис годин'],
+      ['logPiecework', 'Додавання уколів'],
+      ['logAdvances', 'Додавання авансів'],
+      ['managePayouts', 'Виплата зарплати'],
+      ['manageSites', 'Управління об\'єктами'],
+      ['manageTeam', 'Запрошення та команда'],
+      ['viewLogs', 'Перегляд логів'],
+      ['editPastMonth', 'Правки минулого місяця після 5 числа'],
+      ['deletePiecework', 'Видалення уколів'],
+      ['deleteHours', 'Видалення годин'],
+      ['deleteAdvances', 'Видалення авансів'],
+      ['deletePayouts', 'Видалення виплаченої зарплати']
+    ];
+
+    function defaultPerms(role) {
+      const isOwner = role === 'owner';
+      const obj = {};
+      ALL_PERMS.forEach(([k]) => {
+        if (isOwner) obj[k] = true;
+        else if (k === 'logHours' || k === 'logPiecework') obj[k] = true;
+        else obj[k] = false;
+      });
+      return obj;
+    }
+
+    function createInitialData() {
+      return {
+        company: 'RoBi Team',
+        users: [
+          {
+            id: 'u_owner',
+            name: 'Власник RoBi Team',
+            phone: '+420 777 000 000',
+            role: 'owner',
+            rate: 400,
+            code: 'OWNER-01',
+            permissions: defaultPerms('owner')
+          }
+        ],
+        invites: [],
+        sites: [
+          { id: 's1', name: 'Основний об\'єкт', address: 'Praha', active: true }
+        ],
+        hours: [],
+        piecework: [],
+        advances: [],
+        payouts: [],
+        logs: []
+      };
+    }
+
+    function loadSession() {
+      try {
+        const raw = localStorage.getItem(SESSION_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return { currentUserId: null, lastUserId: null, lang: 'uk' };
+    }
+
+    function loadCachedData() {
+      try {
+        const raw = localStorage.getItem(CACHE_KEY);
+        if (raw) return normalizeData(JSON.parse(raw));
+      } catch (e) {}
+      return createInitialData();
+    }
+
+    function normalizeData(d) {
+      const base = createInitialData();
+      if (!d || typeof d !== 'object') return base;
+      return {
+        company: d.company || base.company,
+        users: Array.isArray(d.users) && d.users.length ? d.users : base.users,
+        invites: Array.isArray(d.invites) ? d.invites : [],
+        sites: Array.isArray(d.sites) ? d.sites : base.sites,
+        hours: Array.isArray(d.hours) ? d.hours : [],
+        piecework: Array.isArray(d.piecework) ? d.piecework : [],
+        advances: Array.isArray(d.advances) ? d.advances : [],
+        payouts: Array.isArray(d.payouts) ? d.payouts : [],
+        logs: Array.isArray(d.logs) ? d.logs : []
+      };
+    }
+
+    let session = loadSession();
+    let state = loadCachedData();
+    let activeTab = 'profile';
+    let selectedMonth = new Date().toISOString().slice(0, 7);
+    let selectedDate = new Date().toISOString().slice(0, 10);
+    let viewingUserId = session.currentUserId || null;
+    let pieceFilter = 'pending';
+    let siteFilter = 'active';
+    let siteSearchQuery = '';
+    let logUserFilter = 'all';
+    let logActionFilter = 'all';
+    let cloudInitialized = false;
+
+    function saveSession() {
+      try { localStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch (e) {}
+    }
+
+    function saveState() {
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify(state)); } catch (e) {}
+      set(cloudRef, state).catch(err => {
+        console.error('Firebase sync error:', err);
+        document.getElementById('syncDot').className = 'sync-dot offline';
+      });
+    }
+
+    onValue(cloudRef, (snapshot) => {
+      const dot = document.getElementById('syncDot');
+      dot.className = 'sync-dot online';
+      if (snapshot.exists()) {
+        state = normalizeData(snapshot.val());
+        try { localStorage.setItem(CACHE_KEY, JSON.stringify(state)); } catch (e) {}
+        if (session.currentUserId && !state.users.some(u => u.id === session.currentUserId)) {
+          session.currentUserId = null;
+          saveSession();
+        }
+        renderAuth();
+      } else if (!cloudInitialized) {
+        cloudInitialized = true;
+        saveState();
+      }
+    }, (error) => {
+      console.error('Firebase connection error:', error);
+      document.getElementById('syncDot').className = 'sync-dot offline';
+    });
+
+    function addLog(actorId, actionType, summary) {
+      const actor = state.users.find(u => u.id === actorId);
+      state.logs.unshift({
+        id: 'log_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        ts: new Date().toISOString().replace('T', ' ').slice(0, 16),
+        actorId,
+        actorName: actor ? actor.name : 'Система',
+        actionType,
+        summary
+      });
+      if (state.logs.length > 300) state.logs = state.logs.slice(0, 300);
+      saveState();
+    }
+
+    function askConfirm(text, onConfirm) {
+      const modal = document.getElementById('confirmModal');
+      document.getElementById('confirmText').textContent = text;
+      modal.classList.add('open');
+      const okBtn = document.getElementById('confirmOkBtn');
+      const cancelBtn = document.getElementById('confirmCancelBtn');
+      const cleanup = () => modal.classList.remove('open');
+      okBtn.onclick = () => { cleanup(); onConfirm(); };
+      cancelBtn.onclick = cleanup;
+    }
+
+    function isMonthLocked(ym) {
+      const now = new Date();
+      const curYm = now.toISOString().slice(0, 7);
+      if (ym >= curYm) return false;
+      const [y, m] = ym.split('-').map(Number);
+      const nextMonth = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`;
+      if (curYm > nextMonth) return true;
+      return now.getDate() > 5;
+    }
+
+    function canUser(user, perm) {
+      if (!user) return false;
+      if (user.role === 'owner') return true;
+      return !!(user.permissions && user.permissions[perm]);
+    }
+
+    function currentUser() {
+      return state.users.find(u => u.id === session.currentUserId) || null;
+    }
+
+    function renderAuth() {
+      const auth = document.getElementById('authScreen');
+      const ws = document.getElementById('workspaceScreen');
+      const nav = document.getElementById('bottomNav');
+      const logoutBtn = document.getElementById('logoutBtn');
+
+      const user = currentUser();
+      if (user) {
+        auth.classList.add('hidden');
+        ws.classList.remove('hidden');
+        nav.classList.remove('hidden');
+        logoutBtn.classList.remove('hidden');
+        document.getElementById('navCrewBtn').classList.toggle('hidden', !canUser(user, 'viewCrewTab'));
+        renderWorkspace();
+        return;
+      }
+
+      auth.classList.remove('hidden');
+      ws.classList.add('hidden');
+      nav.classList.add('hidden');
+      logoutBtn.classList.add('hidden');
+
+      const lastUser = state.users.find(u => u.id === session.lastUserId);
+      const resumeCard = document.getElementById('resumeCard');
+      if (lastUser) {
+        resumeCard.classList.remove('hidden');
+        const btn = document.getElementById('resumeBtn');
+        btn.textContent = `▶ Продовжити як ${lastUser.name}`;
+        btn.onclick = () => signInUser(lastUser.id);
+        const codeInput = document.getElementById('loginCodeInput');
+        if (!codeInput.value) codeInput.value = lastUser.code;
+      } else {
+        resumeCard.classList.add('hidden');
+      }
+    }
+
+    function signInUser(userId) {
+      session.currentUserId = userId;
+      session.lastUserId = userId;
+      saveSession();
+      viewingUserId = userId;
+      activeTab = 'profile';
+      addLog(userId, 'login', 'Вхід у систему');
+      renderAuth();
+    }
+
+    document.getElementById('loginSubmitBtn').onclick = () => {
+      const code = document.getElementById('loginCodeInput').value.trim().toUpperCase();
+      const err = document.getElementById('loginError');
+      err.textContent = '';
+      if (!code) {
+        err.textContent = 'Введіть код доступу';
+        return;
+      }
+      const found = state.users.find(u => u.code.toUpperCase() === code);
+      if (found) {
+        signInUser(found.id);
+        return;
+      }
+      const inv = state.invites.find(i => i.code.toUpperCase() === code && !i.used);
+      if (inv) {
+        inv.used = true;
+        const newUser = {
+          id: 'u_' + Date.now(),
+          name: inv.name,
+          phone: inv.phone,
+          role: inv.role,
+          rate: inv.rate,
+          code: inv.code,
+          permissions: defaultPerms(inv.role)
+        };
+        state.users.push(newUser);
+        saveState();
+        signInUser(newUser.id);
+        return;
+      }
+      err.textContent = 'Невірний код доступу';
+    };
+
+    document.getElementById('loginCodeInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') document.getElementById('loginSubmitBtn').click();
+    });
+
+    document.getElementById('logoutBtn').onclick = () => {
+      session.currentUserId = null;
+      saveSession();
+      renderAuth();
+    };
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.onclick = () => {
+        activeTab = btn.dataset.tab;
+        if (activeTab === 'profile') viewingUserId = session.currentUserId;
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b === btn));
+        renderWorkspace();
+      };
+    });
+
+    function calcUserSummary(userId, ym) {
+      const u = state.users.find(x => x.id === userId);
+      const rate = u ? Number(u.rate) : 0;
+      const mHours = state.hours.filter(h => h.userId === userId && h.date.startsWith(ym));
+      const totalHours = mHours.reduce((s, x) => s + Number(x.hours), 0);
+      const hoursPay = Math.round(totalHours * rate);
+
+      const mPiece = state.piecework.filter(p => p.userId === userId && p.date.startsWith(ym) && p.status === 'approved');
+      const piecePay = mPiece.reduce((s, x) => s + Number(x.amount), 0);
+
+      const mAdv = state.advances.filter(a => a.userId === userId && a.date.startsWith(ym));
+      const advancesTotal = mAdv.reduce((s, x) => s + Number(x.amount), 0);
+
+      const mPay = state.payouts.filter(p => p.userId === userId && p.month === ym);
+      const payoutsTotal = mPay.reduce((s, x) => s + Number(x.amount), 0);
+
+      const earned = hoursPay + piecePay;
+      const balance = earned - advancesTotal - payoutsTotal;
+      return { totalHours, hoursPay, piecePay, earned, advancesTotal, payoutsTotal, balance };
+    }
+
+    function renderWorkspace() {
+      const pEl = document.getElementById('tabProfile');
+      const cEl = document.getElementById('tabCrew');
+      const mEl = document.getElementById('tabManage');
+      pEl.classList.toggle('hidden', activeTab !== 'profile');
+      cEl.classList.toggle('hidden', activeTab !== 'crew');
+      mEl.classList.toggle('hidden', activeTab !== 'manage');
+
+      if (activeTab === 'profile') renderProfileTab();
+      if (activeTab === 'crew') renderCrewTab();
+      if (activeTab === 'manage') renderManageTab();
+    }
+
+    function renderProfileTab() {
+      const me = currentUser();
+      if (!me) return;
+      const target = state.users.find(u => u.id === (viewingUserId || me.id)) || me;
+      const sum = calcUserSummary(target.id, selectedMonth);
+      const locked = isMonthLocked(selectedMonth) && !canUser(me, 'editPastMonth');
+      const activeSites = state.sites.filter(s => s.active);
+
+      const [y, m] = selectedMonth.split('-').map(Number);
+      const daysInMonth = new Date(y, m, 0).getDate();
+      const firstDow = (new Date(y, m - 1, 1).getDay() + 6) % 7;
+
+      let cellsHtml = ['Пн','Вт','Ср','Чт','Пт','Сб','Нд'].map(d => `<div class="cal-head">${d}</div>`).join('');
+      for (let i = 0; i < firstDow; i++) cellsHtml += `<div></div>`;
+      for (let d = 1; d <= daysInMonth; d++) {
+        const ds = `${selectedMonth}-${String(d).padStart(2, '0')}`;
+        const dayH = state.hours.filter(h => h.userId === target.id && h.date === ds).reduce((s, x) => s + Number(x.hours), 0);
+        const dayP = state.piecework.filter(p => p.userId === target.id && p.date === ds && p.status === 'approved').length;
+        let cls = 'cal-cell';
+        if (dayH > 0 && dayP > 0) cls += ' has-both';
+        else if (dayH > 0) cls += ' has-hours';
+        else if (dayP > 0) cls += ' has-piece';
+        if (ds === selectedDate) cls += ' selected';
+        cellsHtml += `<div class="${cls}" onclick="selectCalDay('${ds}')">
+          <span>${d}</span>
+          <span class="cal-sub">${dayH > 0 ? dayH + 'h' : (dayP > 0 ? 'укол' : '')}</span>
+        </div>`;
+      }
+
+      const dayHoursList = state.hours.filter(h => h.userId === target.id && h.date === selectedDate);
+      const dayPieceList = state.piecework.filter(p => p.userId === target.id && p.date === selectedDate);
+      const monthAdvList = state.advances.filter(a => a.userId === target.id && a.date.startsWith(selectedMonth));
+      const monthPayList = state.payouts.filter(p => p.userId === target.id && p.month === selectedMonth);
+
+      const container = document.getElementById('tabProfile');
+      container.innerHTML = `
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <div>
+              <div style="font-size:18px;font-weight:800;display:flex;align-items:center;gap:6px;">
+                <span>${target.name}</span>
+                ${me.role === 'owner' ? `<button class="btn btn-secondary btn-sm" style="padding:3px 7px;" onclick="openPermModal('${target.id}')">✎</button>` : ''}
+              </div>
+              <div class="muted">${target.role === 'owner' ? 'Власник' : 'Будівельник'} · ${target.rate} CZK/год · ${target.code}</div>
+              <div class="muted" style="margin-top:3px;">📞 ${target.phone}</div>
+            </div>
+            <input type="month" value="${selectedMonth}" style="width:auto;" onchange="changeMonth(this.value)" />
+          </div>
+          ${locked ? `<div class="muted" style="color:#f59e0b;margin-top:8px;">🔒 Період закрито після 5-го числа</div>` : ''}
+        </div>
+
+        <div class="card">
+          <div class="muted">До виплати (${selectedMonth})</div>
+          <div style="font-size:28px;font-weight:800;margin:4px 0 12px;color:${sum.balance >= 0 ? '#34d399' : '#f87171'};">
+            ${sum.balance} CZK
+          </div>
+          <div class="grid-2">
+            <div class="stat-box"><div class="muted">Години (${sum.totalHours} год)</div><div class="stat-val">${sum.hoursPay} CZK</div></div>
+            <div class="stat-box"><div class="muted">Уколи (підтв.)</div><div class="stat-val">${sum.piecePay} CZK</div></div>
+            <div class="stat-box"><div class="muted">Аванси</div><div class="stat-val">${sum.advancesTotal} CZK</div></div>
+            <div class="stat-box"><div class="muted">Виплачена зарплата</div><div class="stat-val">${sum.payoutsTotal} CZK</div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Календар (${selectedMonth})</div>
+          <div class="cal-grid">${cellsHtml}</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">День: ${selectedDate}</div>
+          ${dayHoursList.map(h => {
+            const st = state.sites.find(s => s.id === h.siteId);
+            return `<div class="log-item" style="display:flex;justify-content:space-between;align-items:center;">
+              <div><b>${h.hours} год</b> · ${st ? st.name : 'Об\'єкт'}</div>
+              ${canUser(me, 'deleteHours') && !locked ? `<button class="btn btn-red btn-sm" onclick="deleteEntry('hours','${h.id}')">✕</button>` : ''}
+            </div>`;
+          }).join('') || '<div class="muted">Немає записів годин за цей день</div>'}
+
+          ${!locked && canUser(me, 'logHours') ? `
+            <div class="grid-2" style="margin-top:10px;">
+              <select id="hourSiteSel">
+                ${activeSites.map(s => `<option value="${s.id}">${s.name}</option>`).join('')}
+              </select>
+              <input id="hourValInput" type="number" step="0.5" placeholder="Години (напр. 8)" />
+            </div>
+            <button class="btn btn-primary" style="margin-top:8px;" onclick="submitHours('${target.id}')">Зберегти години</button>
+          ` : ''}
+
+          <hr style="border:0;border-top:1px solid var(--border);margin:14px 0;" />
+          <div class="card-title" style="font-size:14px;">Уколи за ${selectedDate}</div>
+          ${dayPieceList.map(p => `
+            <div class="log-item" style="display:flex;justify-content:space-between;align-items:center;">
+              <div><b>${p.title}</b> — ${p.amount} CZK <span class="muted">(${p.status})</span></div>
+              ${canUser(me, 'deletePiecework') && !locked ? `<button class="btn btn-red btn-sm" onclick="deleteEntry('piecework','${p.id}')">✕</button>` : ''}
+            </div>
+          `).join('') || '<div class="muted">Немає уколів за цей день</div>'}
+
+          ${!locked && canUser(me, 'logPiecework') ? `
+            <div class="grid-2" style="margin-top:10px;">
+              <input id="pieceTitleInput" type="text" placeholder="Опис роботи" />
+              <input id="pieceAmountInput" type="number" placeholder="Сума (CZK)" />
+            </div>
+            <button class="btn btn-secondary" style="width:100%;margin-top:8px;" onclick="submitPiecework('${target.id}')">Додати укол</button>
+          ` : ''}
+        </div>
+
+        <div class="card">
+          <div class="card-title">Аванси та виплата зарплати (${selectedMonth})</div>
+          ${monthAdvList.map(a => `
+            <div class="log-item" style="display:flex;justify-content:space-between;align-items:center;">
+              <div>Аванс (${a.date}): <b>${a.amount} CZK</b></div>
+              ${canUser(me, 'deleteAdvances') ? `<button class="btn btn-red btn-sm" onclick="deleteEntry('advances','${a.id}')">✕</button>` : ''}
+            </div>
+          `).join('')}
+          ${canUser(me, 'logAdvances') ? `
+            <div class="grid-2" style="margin-top:8px;">
+              <input id="advAmountInput" type="number" placeholder="Сума авансу (CZK)" />
+              <button class="btn btn-secondary" onclick="submitAdvance('${target.id}')">+ Аванс</button>
+            </div>
+          ` : ''}
+
+          ${monthPayList.map(p => `
+            <div class="log-item" style="display:flex;justify-content:space-between;align-items:center;">
+              <div>Виплата зарплати (${p.month}): <b>${p.amount} CZK</b></div>
+              ${canUser(me, 'deletePayouts') ? `<button class="btn btn-red btn-sm" onclick="deleteEntry('payouts','${p.id}')">✕</button>` : ''}
+            </div>
+          `).join('')}
+          ${canUser(me, 'managePayouts') ? `
+            <details style="margin-top:10px;">
+              <summary style="cursor:pointer;font-weight:700;color:var(--accent);">+ Записати виплату зарплати</summary>
+              <div class="grid-2" style="margin-top:8px;">
+                <input id="payMonthInput" type="month" value="${selectedMonth}" />
+                <input id="payAmountInput" type="number" placeholder="Сума (CZK)" />
+              </div>
+              <button class="btn btn-primary" style="margin-top:8px;" onclick="submitPayout('${target.id}')">Підтвердити виплату</button>
+            </details>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    window.selectCalDay = ds => { selectedDate = ds; renderProfileTab(); };
+    window.changeMonth = ym => { selectedMonth = ym; selectedDate = ym + '-01'; renderProfileTab(); };
+
+    window.submitHours = userId => {
+      const siteId = document.getElementById('hourSiteSel').value;
+      const hours = Number(document.getElementById('hourValInput').value);
+      if (!siteId || hours <= 0) return;
+      askConfirm(`Записати ${hours} год за ${selectedDate}?`, () => {
+        state.hours.push({ id: 'h_' + Date.now(), userId, siteId, date: selectedDate, hours });
+        addLog(session.currentUserId, 'hours', `Додано ${hours} год (${selectedDate})`);
+        renderProfileTab();
+      });
+    };
+
+    window.submitPiecework = userId => {
+      const title = document.getElementById('pieceTitleInput').value.trim();
+      const amount = Number(document.getElementById('pieceAmountInput').value);
+      if (!title || amount <= 0) return;
+      askConfirm(`Додати укол "${title}" на ${amount} CZK?`, () => {
+        const me = currentUser();
+        const status = me.role === 'owner' ? 'approved' : 'pending';
+        state.piecework.push({ id: 'p_' + Date.now(), userId, date: selectedDate, title, amount, status });
+        addLog(session.currentUserId, 'piecework', `Додано укол "${title}" (${amount} CZK)`);
+        renderProfileTab();
+      });
+    };
+
+    window.submitAdvance = userId => {
+      const amount = Number(document.getElementById('advAmountInput').value);
+      if (amount <= 0) return;
+      askConfirm(`Записати аванс ${amount} CZK?`, () => {
+        state.advances.push({ id: 'a_' + Date.now(), userId, date: selectedDate, amount });
+        addLog(session.currentUserId, 'advance', `Записано аванс ${amount} CZK`);
+        renderProfileTab();
+      });
+    };
+
+    window.submitPayout = userId => {
+      const month = document.getElementById('payMonthInput').value;
+      const amount = Number(document.getElementById('payAmountInput').value);
+      if (!month || amount <= 0) return;
+      askConfirm(`Записати виплату зарплати ${amount} CZK за ${month}?`, () => {
+        state.payouts.push({ id: 'pay_' + Date.now(), userId, month, amount });
+        addLog(session.currentUserId, 'payout', `Виплата зарплати ${amount} CZK (${month})`);
+        renderProfileTab();
+      });
+    };
+
+    window.deleteEntry = (collection, id) => {
+      askConfirm('Видалити цей запис?', () => {
+        state[collection] = state[collection].filter(x => x.id !== id);
+        addLog(session.currentUserId, 'delete', `Видалено запис (${collection})`);
+        renderProfileTab();
+      });
+    };
+
+    function renderCrewTab() {
+      const cEl = document.getElementById('tabCrew');
+      cEl.innerHTML = `
+        <div class="card">
+          <div class="card-title">Бригада (${state.users.length})</div>
+          ${state.users.map(u => `
+            <div class="stat-box" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
+              <div>
+                <div style="font-weight:700;">${u.name}</div>
+                <div class="muted">${u.role === 'owner' ? 'Власник' : 'Будівельник'} · ${u.rate} CZK/год</div>
+              </div>
+              <button class="btn btn-secondary btn-sm" onclick="openWorkerProfile('${u.id}')">Відкрити</button>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    window.openWorkerProfile = uid => {
+      viewingUserId = uid;
+      activeTab = 'profile';
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === 'profile'));
+      renderWorkspace();
+    };
+
+    function renderManageTab() {
+      const me = currentUser();
+      if (!me) return;
+      const mEl = document.getElementById('tabManage');
+      const filteredPieces = state.piecework.filter(p => p.status === pieceFilter);
+
+      mEl.innerHTML = `
+        <div class="card">
+          <div class="card-title">Уколи</div>
+          <div class="pill-tabs">
+            <button class="pill ${pieceFilter==='pending'?'active':''}" onclick="setPieceFilter('pending')">Очікування</button>
+            <button class="pill ${pieceFilter==='approved'?'active':''}" onclick="setPieceFilter('approved')">Підтверджені</button>
+            <button class="pill ${pieceFilter==='rejected'?'active':''}" onclick="setPieceFilter('rejected')">Відхилені</button>
+          </div>
+          ${filteredPieces.map(p => {
+            const u = state.users.find(x => x.id === p.userId);
+            return `<div class="log-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <div><b>${p.title}</b> (${p.amount} CZK)<div class="muted">${u ? u.name : ''} · ${p.date}</div></div>
+              ${canUser(me, 'approvePiecework') && p.status === 'pending' ? `
+                <div style="display:flex;gap:4px;">
+                  <button class="btn btn-green btn-sm" onclick="setPieceStatus('${p.id}','approved')">✓</button>
+                  <button class="btn btn-red btn-sm" onclick="setPieceStatus('${p.id}','rejected')">✕</button>
+                </div>
+              ` : ''}
+            </div>`;
+          }).join('') || '<div class="muted">Список порожній</div>'}
+        </div>
+
+        <div class="card">
+          <div class="card-title">Об'єкти</div>
+          <div class="pill-tabs">
+            <button class="pill ${siteFilter==='active'?'active':''}" onclick="setSiteFilter('active')">Активні</button>
+            <button class="pill ${siteFilter==='hidden'?'active':''}" onclick="setSiteFilter('hidden')">Сховані</button>
+          </div>
+          <div class="field">
+            <input id="siteSearchInput" type="text" placeholder="Пошук об'єкта за назвою..." value="${siteSearchQuery}" oninput="onSiteSearchInput(this.value)" />
+          </div>
+          <div id="sitesListContainer"></div>
+          ${canUser(me, 'manageSites') ? `
+            <div class="grid-2" style="margin-top:10px;">
+              <input id="newSiteName" type="text" placeholder="Назва об'єкта" />
+              <button class="btn btn-primary" onclick="addSite()">+ Об'єкт</button>
+            </div>
+          ` : ''}
+        </div>
+
+        ${canUser(me, 'manageTeam') ? `
+          <div class="card">
+            <div class="card-title">Запрошення в бригаду</div>
+            <div class="field"><label>Ім'я та прізвище</label><input id="invName" type="text" /></div>
+            <div class="field"><label>Телефон *</label><input id="invPhone" type="tel" placeholder="+420..." /></div>
+            <div class="grid-2">
+              <div class="field"><label>Ставка (CZK/год)</label><input id="invRate" type="number" value="250" /></div>
+              <div class="field"><label>Код доступу</label><input id="invCode" type="text" value="BT-${Math.floor(1000+Math.random()*9000)}" /></div>
+            </div>
+            <button class="btn btn-primary" onclick="createInvite()">Створити запрошення</button>
+            <div style="margin-top:10px;">
+              ${state.invites.map(i => `<div class="log-item"><b>${i.name}</b> · ${i.phone} · Код: <b>${i.code}</b> (${i.used ? 'Активовано' : 'Очікує'})</div>`).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        ${canUser(me, 'viewLogs') ? `
+          <div class="card">
+            <div class="card-title">Логи дій</div>
+            <div class="grid-2" style="margin-bottom:8px;">
+              <select onchange="setLogUserFilter(this.value)">
+                <option value="all">Усі працівники</option>
+                ${state.users.map(u => `<option value="${u.id}" ${logUserFilter===u.id?'selected':''}>${u.name}</option>`).join('')}
+              </select>
+              <select onchange="setLogActionFilter(this.value)">
+                <option value="all" ${logActionFilter==='all'?'selected':''}>Усі дії</option>
+                <option value="hours" ${logActionFilter==='hours'?'selected':''}>Години</option>
+                <option value="piecework" ${logActionFilter==='piecework'?'selected':''}>Уколи</option>
+                <option value="advance" ${logActionFilter==='advance'?'selected':''}>Аванси</option>
+                <option value="payout" ${logActionFilter==='payout'?'selected':''}>Виплати зарплати</option>
+                <option value="delete" ${logActionFilter==='delete'?'selected':''}>Видалення</option>
+                <option value="login" ${logActionFilter==='login'?'selected':''}>Входи</option>
+              </select>
+            </div>
+            ${state.logs
+              .filter(l => (logUserFilter === 'all' || l.actorId === logUserFilter) && (logActionFilter === 'all' || l.actionType === logActionFilter))
+              .slice(0, 30)
+              .map(l => `<div class="log-item"><b>${l.actorName}</b> · <span class="muted">${l.ts}</span><div>${l.summary}</div></div>`)
+              .join('') || '<div class="muted">Немає записів</div>'}
+          </div>
+        ` : ''}
+      `;
+      renderSitesListOnly();
+    }
+
+    window.setLogUserFilter = v => { logUserFilter = v; renderManageTab(); };
+    window.setLogActionFilter = v => { logActionFilter = v; renderManageTab(); };
+
+    function renderSitesListOnly() {
+      const box = document.getElementById('sitesListContainer');
+      if (!box) return;
+      const me = currentUser();
+      const q = siteSearchQuery.trim().toLowerCase();
+      const list = state.sites.filter(s => (siteFilter === 'active' ? s.active : !s.active) && (!q || s.name.toLowerCase().includes(q)));
+      box.innerHTML = list.map(s => `
+        <div class="log-item" style="display:flex;justify-content:space-between;align-items:center;">
+          <div><b>${s.name}</b></div>
+          ${canUser(me, 'manageSites') ? `<button class="btn btn-secondary btn-sm" onclick="toggleSite('${s.id}')">${s.active ? 'Сховати' : 'Активувати'}</button>` : ''}
+        </div>
+      `).join('') || '<div class="muted">Об\'єктів не знайдено</div>';
+    }
+
+    window.onSiteSearchInput = val => {
+      siteSearchQuery = val;
+      renderSitesListOnly();
+    };
+
+    window.setPieceFilter = f => { pieceFilter = f; renderManageTab(); };
+    window.setSiteFilter = f => { siteFilter = f; renderManageTab(); };
+    window.setPieceStatus = (id, status) => {
+      askConfirm(`Змінити статус уколу на "${status}"?`, () => {
+        const p = state.piecework.find(x => x.id === id);
+        if (p) p.status = status;
+        addLog(session.currentUserId, 'piecework', `Статус уколу змінено на ${status}`);
+        renderManageTab();
+      });
+    };
+    window.addSite = () => {
+      const name = document.getElementById('newSiteName').value.trim();
+      if (!name) return;
+      state.sites.push({ id: 's_' + Date.now(), name, active: true });
+      addLog(session.currentUserId, 'site', `Додано об'єкт "${name}"`);
+      renderManageTab();
+    };
+    window.toggleSite = id => {
+      const s = state.sites.find(x => x.id === id);
+      if (s) s.active = !s.active;
+      saveState();
+      renderManageTab();
+    };
+    window.createInvite = () => {
+      const name = document.getElementById('invName').value.trim();
+      const phone = document.getElementById('invPhone').value.trim();
+      const rate = Number(document.getElementById('invRate').value) || 250;
+      const code = document.getElementById('invCode').value.trim().toUpperCase();
+      if (!name || !phone || !code) {
+        alert('Заповніть ім\'я, телефон та код доступу.');
+        return;
+      }
+      state.invites.push({ id: 'inv_' + Date.now(), name, phone, role: 'builder', rate, code, used: false });
+      addLog(session.currentUserId, 'invite', `Створено запрошення для ${name}`);
+      renderManageTab();
+    };
+
+    window.openPermModal = uid => {
+      const u = state.users.find(x => x.id === uid);
+      if (!u) return;
+      const body = document.getElementById('permModalBody');
+      body.innerHTML = `
+        <div class="field"><label>Ім'я</label><input id="editUserName" type="text" value="${u.name}" /></div>
+        <div class="field"><label>Телефон</label><input id="editUserPhone" type="tel" value="${u.phone}" /></div>
+        <div class="field"><label>Ставка (CZK/год)</label><input id="editUserRate" type="number" value="${u.rate}" /></div>
+        <div class="field"><label>Код доступу</label><input id="editUserCode" type="text" value="${u.code}" /></div>
+        <div style="margin:10px 0;font-weight:700;">Права та обмеження</div>
+        ${ALL_PERMS.map(([k, label]) => `
+          <label class="perm-row">
+            <span>${label}</span>
+            <input type="checkbox" data-perm="${k}" ${canUser(u, k) ? 'checked' : ''} />
+          </label>
+        `).join('')}
+        <button class="btn btn-primary" style="margin-top:12px;" onclick="saveUserPerms('${u.id}')">Зберегти зміни</button>
+      `;
+      document.getElementById('permModal').classList.add('open');
+    };
+
+    document.getElementById('closePermModalBtn').onclick = () => {
+      document.getElementById('permModal').classList.remove('open');
+    };
+
+    window.saveUserPerms = uid => {
+      askConfirm('Зберегти зміни профілю та прав?', () => {
+        const u = state.users.find(x => x.id === uid);
+        if (!u) return;
+        u.name = document.getElementById('editUserName').value.trim() || u.name;
+        u.phone = document.getElementById('editUserPhone').value.trim() || u.phone;
+        u.rate = Number(document.getElementById('editUserRate').value) || u.rate;
+        u.code = (document.getElementById('editUserCode').value.trim() || u.code).toUpperCase();
+        u.permissions = u.permissions || {};
+        document.querySelectorAll('#permModalBody input[data-perm]').forEach(cb => {
+          u.permissions[cb.dataset.perm] = cb.checked;
+        });
+        addLog(session.currentUserId, 'perms', `Оновлено профіль/права для ${u.name}`);
+        document.getElementById('permModal').classList.remove('open');
+        renderAuth();
+      });
+    };
+
+    renderAuth();
+  </script>
+</body>
+</html>
